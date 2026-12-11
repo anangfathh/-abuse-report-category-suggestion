@@ -15,6 +15,7 @@ test('review decisions require explicit choice, bounds, valid rule relationship'
 });
 test('submission enforces strict existing contract', () => {
   assert.equal(submissionSchema.safeParse({platform:'x',content:'konten'}).success,true);
+  assert.equal(submissionSchema.safeParse({platform:'facebook',content:'konten'}).success,true);
   for(const update of [{content:' '},{content:'x'.repeat(8001)},{context:'x'.repeat(3001)},{context_key:'x'.repeat(201)},{platform:'youtube'},{tenant:'other'}]) assert.equal(submissionSchema.safeParse({platform:'x',content:'konten',...update}).success,false);
 });
 test('permission matrix has no invented endpoints and admin-only knowledge writes',()=>{

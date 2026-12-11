@@ -8,11 +8,11 @@ import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs';
 import { Button } from '@astryxdesign/core/Button';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Divider } from '@astryxdesign/core/Divider';
-import { Grid } from '@astryxdesign/core/Grid';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Icon } from '@astryxdesign/core/Icon';
 import { IconButton } from '@astryxdesign/core/IconButton';
 import { Layout, LayoutContent } from '@astryxdesign/core/Layout';
+import { Selector } from '@astryxdesign/core/Selector';
 import { SideNav, SideNavHeading, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { StackItem } from '@astryxdesign/core/Stack';
@@ -21,13 +21,13 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Activity, BookMarked, Brain, History as HistoryIcon, Inbox, LogOut, ScanSearch, Send, Users as UsersIcon } from 'lucide-react';
-import { Mono, Notice, PageHeader, Panel, Result, ThemeToggle } from './ui.jsx';
+import { AutoGrid, LANGUAGE_OPTIONS, Mono, Notice, PageHeader, Panel, PLATFORM_OPTIONS, Result, ThemeToggle, platformName } from './ui.jsx';
 import { ApiHistory, ClassificationQueue, History, KnowledgeList, Login, ReviewQueue, ReviewWorkspace, Taxonomy, Users } from './views.jsx';
 
 const blank = { platform: 'x', content: '', context: '', context_key: '', external_reference_id: '' };
 const headings = {
   new: ['KLASIFIKASI KONTEN', 'Abuse report category suggestion', 'Kenali kategori yang relevan. Beri ruang untuk pertimbangan manusia.'],
-  taxonomy: ['PETA KEBIJAKAN', 'Taxonomy kebijakan X', 'Jelajahi kategori, rincian, dan sumber kebijakan yang digunakan untuk klasifikasi.'],
+  taxonomy: ['PETA KEBIJAKAN', 'Taxonomy kebijakan platform', 'Jelajahi kategori, rincian, dan sumber kebijakan yang digunakan untuk klasifikasi.'],
   history: ['AKTIVITAS ANDA', 'Submission saya', 'Referensi yang dikirim melalui akun ini, bukan riwayat global service.'],
   reviews: ['HUMAN IN THE LOOP', 'Antrean review', 'Tinjau kasus yang membutuhkan konteks dan penilaian manusia.'],
   queue: ['PEMANTAUAN', 'Antrean klasifikasi', 'Pantau job klasifikasi yang menunggu, diproses, selesai, atau gagal di NarasiAhli.'],
@@ -105,7 +105,7 @@ export default function App() {
   usePolling(async () => { try { setResult(await api('/classifications/' + result.id)); } catch (e) { setError(e.message); throw e; } }, 15000, Boolean(user && page === 'new' && result && ['pending_review', 'processing'].includes(result.status)));
   usePolling(async () => { const updated = await api('/reviews/' + review.id); setReview(updated); }, 15000, Boolean(user && page === 'workspace' && review?.status === 'pending'));
 
-  function navigate(target) { if (submitting.current) return; setPage(target); setOffset(0); setError(''); setNotice(''); }
+  function navigate(target) { if (submitting.current) return; setPage(target); setOffset(0); setError(''); setNotice(''); document.querySelector('.astryx-layout-content')?.scrollTo({ top: 0 }); }
   async function openReview(id) { setBusy(true); setError(''); try { const data = await api('/reviews/' + id); setReview(data); setPage('workspace'); } catch (e) { setError(e.message); } finally { setBusy(false); } }
   async function submit(e) {
     e.preventDefault(); if (submitting.current) return;
@@ -130,7 +130,7 @@ export default function App() {
   function fresh() { setForm(blank); setAttempt(null); setResult(null); setPreviewInput(null); setError(''); setNotice(''); }
   function startNew() { if (!result || ['pending_review', 'processing'].includes(result.status)) setConfirmNew(true); else fresh(); }
   async function signOut() { try { await api('/logout', { method: 'POST' }); setUser(null); setCsrf(''); fresh(); setRows([]); setReview(null); setTaxonomy(null); } catch (e) { setError(e.message); } }
-  const reloadTaxonomy = async (language = taxonomy?.language || 'id') => { try { setTaxonomy(await api('/taxonomy?platform=x&language=' + language)); setError(''); } catch (e) { setError(e.message); } };
+  const reloadTaxonomy = async (language = taxonomy?.language || 'id', platform = taxonomy?.platform || form.platform || 'x') => { try { setTaxonomy(await api('/taxonomy?platform=' + platform + '&language=' + language)); setError(''); } catch (e) { setError(e.message); } };
 
   if (boot) return <div className="boot"><Spinner size="lg" label="Memuat workspace…" /></div>;
   if (!user) return <Login onLogin={async body => { const data = await api('/login', { method: 'POST', body, login: true }); setUser(data.user); setCsrf(data.csrf); await bootstrap(); }} />;
@@ -170,7 +170,7 @@ export default function App() {
         <BreadcrumbItem>Workspace</BreadcrumbItem>
         <BreadcrumbItem isCurrent>{page === 'new' ? 'Category suggestion' : heading[1]}</BreadcrumbItem>
       </Breadcrumbs>
-      <HStack gap={3} vAlign="center"><Badge variant="neutral" label="𝕏 Policy mapping" /><ThemeToggle /></HStack>
+      <HStack gap={3} vAlign="center"><span className="topbar-badge"><Badge variant="neutral" label="𝕏 Policy mapping" /></span><ThemeToggle /></HStack>
     </div></div>
     <Layout contentWidth={1240} height="auto">
       <LayoutContent><VStack gap={6}>
@@ -180,12 +180,12 @@ export default function App() {
         {remaining > 0 && <Notice kind="warning">Batas permintaan tercapai. Coba lagi dalam {remaining} detik.</Notice>}
 
         {page === 'new' && <>
-          <Grid columns={{ minWidth: 440 }} gap={5} align="start">
+          <AutoGrid minWidth={440}>
             <Panel title="Konten yang ingin diperiksa" actions={<Badge variant="neutral" label="𝕏" />}>
               <form onSubmit={submit}>
                 <VStack gap={5}>
-                  <label>Platform <select value={form.platform} disabled={busy || locked} onChange={e => setForm({ ...form, platform: e.target.value })}><option value="x">X</option></select></label>
-                  <label>Bahasa hasil <select value={form.language || 'id'} disabled={busy || locked} onChange={e => setForm({ ...form, language: e.target.value === 'id' ? undefined : e.target.value })}><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
+                  <Selector label="Platform" value={form.platform} options={PLATFORM_OPTIONS} isDisabled={busy || locked} onChange={value => { setForm({ ...form, platform: value }); reloadTaxonomy(taxonomy?.language || 'id', value); }} />
+                  <Selector label="Bahasa hasil" value={form.language || 'id'} options={LANGUAGE_OPTIONS} isDisabled={busy || locked} onChange={value => setForm({ ...form, language: value === 'id' ? undefined : value })} />
                   <TextArea label="Teks konten" isRequired rows={7} maxLength={8000} htmlMaxLength={8000} value={form.content} isDisabled={busy || locked}
                     placeholder="Tempel teks postingan atau balasan yang ingin ditinjau…" onChange={value => setForm({ ...form, content: value })} />
                   <TextArea label="Konteks tambahan" isOptional rows={3} maxLength={3000} htmlMaxLength={3000} value={form.context} isDisabled={busy || locked}
@@ -220,12 +220,12 @@ export default function App() {
                   </VStack>
                 : <Result value={result} openReview={canReview ? openReview : null} />}
             </Panel>
-          </Grid>
+          </AutoGrid>
           {previewInput && <Panel title="Konten submission">
             <Text as="p" className="prewrap">{previewInput.content}</Text>
             {previewInput.context && <Text as="p" color="secondary" className="prewrap">{previewInput.context}</Text>}
           </Panel>}
-          <Panel title="Kategori dimuat dari taxonomy service." description="Nama menu Report X yang terverifikasi dari screenshot; rincian kebijakan ditampilkan terpisah.">
+          <Panel title="Kategori dimuat dari taxonomy service." description={(taxonomy?.platform || form.platform) === 'x' ? 'Nama menu Report X yang terverifikasi dari screenshot; rincian kebijakan ditampilkan terpisah.' : `Snapshot kebijakan, bukan replika lengkap menu Report ${platformName(taxonomy?.platform || form.platform)} atau keputusan resmi platform.`}>
             {taxonomy
               ? <HStack gap={2} wrap="wrap">{(taxonomy.report_menu?.categories || []).filter(c => c.verification === 'user_screenshot_verified').map(c => <Badge key={c.id} variant="neutral" label={c.label} />)}</HStack>
               : <HStack><Button variant="secondary" size="sm" label="Muat ulang taxonomy" onClick={() => reloadTaxonomy()} /></HStack>}

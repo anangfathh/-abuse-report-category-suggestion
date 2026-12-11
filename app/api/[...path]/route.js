@@ -126,10 +126,12 @@ async function handle(req, context) {
       if (!hasRole(user, 'reviewer') && !(await db().prepare('SELECT id FROM submissions WHERE service_id=? AND user_id=?').get(parts[1], user.id))) fail(404, 'Klasifikasi tidak tersedia.');
     } else if (path.endsWith('/decision')) {
       payload = decisionSchema.parse(await bodyOf(req));
-      const taxonomy = await upstream(user, '/v1/taxonomy');
+      // Rules belong to the platform of the reviewed case, so load the case first.
+      const review = await upstream(user, '/v1/reviews/' + parts[1], { reviewer: true });
+      const platform = z.enum(['x', 'facebook']).catch('x').parse(review.input?.platform);
+      const taxonomy = await upstream(user, '/v1/taxonomy?platform=' + platform);
       const rules = new Map(taxonomy.categories.flatMap(c => c.subcategories.map(r => [r.id, r])));
       if (payload.rule_ids.some(id => !rules.has(id))) fail(422, 'Rule tidak ada pada taxonomy saat ini.');
-      const review = await upstream(user, '/v1/reviews/' + parts[1], { reviewer: true });
       const requiresEvidence = payload.rule_ids.some(id => rules.get(id).evidence_requirement !== 'text') || review.classification?.prediction?.findings?.some(f => f.evidence_requirement !== 'text');
       if (requiresEvidence && payload.verification_notes.trim().length < 5) fail(422, 'Catatan verifikasi eksternal/media/konteks wajib diisi.');
       // The service enforces the top-level review revision atomically.
@@ -137,7 +139,7 @@ async function handle(req, context) {
     let suffix = '';
     if (path === '/taxonomy') {
       const q = new URL(req.url).searchParams;
-      const platform = z.enum(['x']).parse(q.get('platform') || 'x');
+      const platform = z.enum(['x', 'facebook']).parse(q.get('platform') || 'x');
       const language = z.enum(['id', 'en']).parse(q.get('language') || 'id');
       suffix = `?platform=${platform}&language=${language}`;
     }

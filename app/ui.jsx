@@ -22,6 +22,9 @@ import { useThemeMode } from './providers.jsx';
 import { stateOf, policyLink } from '../lib/domain.mjs';
 
 export const PAGE_SIZE = 25;
+export const PLATFORM_OPTIONS = [{ value: 'x', label: 'X' }, { value: 'facebook', label: 'Facebook' }];
+export const platformName = value => PLATFORM_OPTIONS.find(o => o.value === value)?.label || value || 'X';
+export const LANGUAGE_OPTIONS = [{ value: 'id', label: 'Bahasa Indonesia' }, { value: 'en', label: 'English' }];
 export const stateNames = { violation: 'Pelanggaran ditemukan', no_violation: 'Tidak ditemukan pelanggaran', pending_review: 'Menunggu review manusia', processing: 'Sedang diproses', failed: 'Proses gagal', invalid: 'Hasil belum valid' };
 export const sourceNames = { llm: 'Model · final tanpa eskalasi', human: 'Keputusan manusia', human_knowledge_exact: 'Knowledge manusia · identik', human_knowledge_similar: 'Knowledge manusia · mirip' };
 const stateVariants = { violation: 'error', no_violation: 'success', pending_review: 'warning', processing: 'info', failed: 'error', invalid: 'error' };
@@ -56,10 +59,15 @@ export function PageHeader({ eyebrow, title, description }) {
   </VStack>;
 }
 
+/** Grid kolom otomatis yang tidak pernah lebih lebar dari kontainernya (aman di layar HP). */
+export function AutoGrid({ minWidth = 320, gap = 5, children }) {
+  return <div className="auto-grid" style={{ '--min': minWidth + 'px', '--gap': gap * 4 + 'px' }}>{children}</div>;
+}
+
 export function Panel({ title, description, actions, children }) {
-  return <Card padding={5}>
+  return <Card padding={5} className="panel">
     <VStack gap={5}>
-      {(title || actions) && <HStack gap={3} vAlign="center">
+      {(title || actions) && <HStack gap={3} vAlign="center" className="panel-head">
         <StackItem size="fill"><VStack gap={0.5}>
           {title && <Heading level={2}>{title}</Heading>}
           {description && <Text type="supporting">{description}</Text>}
@@ -76,7 +84,7 @@ export function ReloadButton({ onClick, isDisabled, label = 'Muat ulang' }) {
 }
 
 export function ListHead({ title, total, reload }) {
-  return <HStack gap={3} vAlign="center">
+  return <HStack gap={3} vAlign="center" className="panel-head">
     <StackItem size="fill"><VStack gap={0.5}>
       <Heading level={2}>{title}</Heading>
       <Text type="supporting">{total} item pada cakupan ini</Text>
@@ -104,7 +112,7 @@ export function DisclosureCard({ title, meta, defaultIsOpen = false, children })
       <Text weight="semibold" maxLines={2} wordBreak="break-word">{title}</Text>
       {meta && <Text type="supporting">{meta}</Text>}
     </VStack>}>
-      <VStack gap={4} padding={4} paddingBlockStart={1}>{children}</VStack>
+      <VStack gap={4} padding={4} paddingBlockStart={1} className="disclosure-body">{children}</VStack>
     </Collapsible>
   </Card></div>;
 }
@@ -120,6 +128,24 @@ export function JsonDisclosure({ value, label = 'Lihat JSON', title }) {
   </Collapsible>;
 }
 
+/** Jalur menu pelaporan bertingkat (Facebook): breadcrumb, pilihan yang harus dibuat pelapor, atau beberapa jalur kandidat. */
+export function ReportPath({ finding }) {
+  const nav = finding?.report_navigation;
+  if (!nav || !('path' in nav) || !Array.isArray(finding.report_path)) return null;
+  const candidates = nav.candidate_paths || finding.report_candidate_paths || [];
+  const crumbs = path => path.join(' › ');
+  return <VStack gap={1} className="report-path">
+    <Text type="label" color="secondary">Jalur menu laporan</Text>
+    {nav.path.length > 0 && <Text as="p" weight="medium">{crumbs(nav.path)}{nav.complete ? ' › Kirim' : ''}</Text>}
+    {nav.next_choices?.length > 0 && <Text as="p" type="supporting">Pilihan berikutnya oleh pelapor: {nav.next_choices.join(' · ')}</Text>}
+    {candidates.length > 1 && <VStack gap={0.5}>
+      <Text type="supporting">Aturan ini muncul di beberapa jalur; pilih yang sesuai kasus:</Text>
+      {candidates.map((p, i) => <Text key={i} as="p" type="supporting">• {crumbs(p)}</Text>)}
+    </VStack>}
+    {nav.note && <Text as="p" type="supporting">{nav.note}</Text>}
+  </VStack>;
+}
+
 export function Findings({ value }) {
   if (!value) return null;
   return <VStack gap={4}>
@@ -133,6 +159,7 @@ export function Findings({ value }) {
           <Text type="supporting">{f.subcategory_is_report_label ? (f.report_subcategory?.verification === 'user_screenshot_verified' ? "Nama submenu sesuai screenshot X; pertanyaan lanjutan belum lengkap." : "Nama submenu dari dokumentasi resmi X; pertanyaan lanjutan belum lengkap.") : "Rincian kebijakan, bukan nama submenu X."}</Text>
           {f.subcategory_is_report_label && f.policy_subcategory && <Text type="supporting">Rincian kebijakan: {f.policy_subcategory}</Text>}
           {f.detail && <Text as="p" color="secondary">{f.detail}</Text>}
+          <ReportPath finding={f} />
           {(f.evidence || []).map((q, j) => <Blockquote key={j}><span className="prewrap">{q}</span></Blockquote>)}
           {f.rationale && <Text as="p" type="supporting">{f.rationale}</Text>}
           {url && <Link href={url} isExternalLink>Baca kebijakan</Link>}

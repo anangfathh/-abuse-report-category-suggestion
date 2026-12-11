@@ -38,8 +38,9 @@ body {
 .login-form { display: grid; place-items: center; padding: 32px 24px; }
 .login-form > * { width: 100%; max-width: 380px; }
 @media (max-width: 860px) {
-  .login-page { grid-template-columns: 1fr; }
-  .login-intro { min-height: 0; padding: 28px 24px; gap: 20px; }
+  .login-page { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-intro { min-height: 0; padding: 20px 16px; gap: 20px; }
+  .login-form { align-content: start; padding: 24px 16px 32px; }
   .login-intro-copy, .login-intro-foot { display: none; }
 }
 
@@ -57,6 +58,40 @@ body {
 .topbar-inner {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px;
   max-width: 1240px; margin: 0 auto; padding: 10px 16px;
+}
+
+/* ───────────── Responsif ───────────── */
+html { -webkit-text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+
+/* Grid kolom otomatis: kolom tidak pernah lebih lebar dari kontainer (aman di HP). */
+.auto-grid {
+  display: grid; align-items: start; gap: var(--gap, 20px);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--min, 320px)), 1fr));
+}
+.auto-grid > * { min-width: 0; }
+
+/* Baris daftar: teks di kiri, aksi di kanan; menumpuk di layar sempit. */
+.list-row { display: flex; align-items: center; gap: 12px; padding-block: 12px; }
+.list-row-main { flex: 1 1 0; min-width: 0; }
+
+.only-narrow { display: none; }
+
+@media (max-width: 640px) {
+  .only-wide { display: none; }
+  .only-narrow { display: flex; }
+
+  .panel { padding: 16px; }
+  .panel-head { flex-wrap: wrap; }
+  .list-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .list-row .astryx-button { align-self: flex-start; }
+
+  .topbar-inner { padding: 8px 12px; }
+  .topbar-inner > :last-child { margin-left: auto; }
+  .topbar-badge { display: none; }
+  .disclosure-body { padding: 12px !important; padding-block-start: 4px !important; }
+  .disclosure-card .astryx-collapsible-trigger { padding-inline: 12px; }
+  .astryx-layout-content { overflow-wrap: anywhere; }
 }
 
 /* Beri ruang di kiri/kanan trigger kartu lipat supaya teks dan chevron tidak mepet tepi kartu. */

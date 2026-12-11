@@ -48,7 +48,7 @@ curl --fail-with-body --silent --show-error \
   --data '{"platform":"x","content":"Selamat pagi, semoga harimu menyenangkan.","context":"Contoh pesan uji"}'
 ```
 
-`platform` saat ini hanya `x`. `content` wajib, maksimal 8.000 karakter; `context` opsional, maksimal 3.000 karakter. Media atau tautan di dalam teks tidak dibuka untuk diperiksa.
+`platform` adalah `x` (default) atau `facebook`; aturan dan menu pelaporan mengikuti platform yang dipilih. `content` wajib, maksimal 8.000 karakter; `context` opsional, maksimal 3.000 karakter. Media atau tautan di dalam teks tidak dibuka untuk diperiksa.
 
 Respons sukses berisi antara lain `request_id`, `status`, `pelanggaran`, `needs_review`, `explanation`, `findings`, dan `taxonomy_version`. Untuk klasifikasi langsung dengan `needs_review=true`, respons juga memuat `case_id` dan `review_id` yang otomatis dibuat. Gunakan API key integrasi yang sama dengan Abuse Reporter agar review terlihat di aplikasi. Bentuk singkat berikut hanya contoh; isi hasil bergantung pada input:
 
