@@ -119,3 +119,27 @@ test('menu tree search keeps the path to a deep match and a whole matching subtr
   assert.deepEqual(filterMenuTree(tree, 'tidak ada'), []);
   assert.equal(filterMenuTree(tree, '  '), tree);
 });
+
+import { withMenuTree, verificationNames } from '../lib/domain.mjs';
+test('flat option/submenu menus (X) become the same tree as nested menus', () => {
+  const taxonomy = {
+    categories: [{ id: 'c', label: 'K', subcategories: ['r1', 'r2', 'r3'].map(id => ({ id, label: id, detail: id })) }],
+    report_menu: { categories: [
+      { id: 'priv', label: 'Private', verification: 'user_screenshot_verified', rule_ids: ['r1', 'r2'], submenu_state: 'x',
+        submenus: [{ id: 'priv.a', label: 'A', verification: 'user_screenshot_verified', rule_ids: ['r1'], note: 'n' }],
+        reference_routes: [{ id: 'priv.ref', label: 'Ref', verification: 'official_help_documented', rule_ids: [], source_url: 'https://example.test' }] },
+      { id: 'spam', label: 'Spam', verification: 'client_documented_not_live_verified', rule_ids: ['r3'], submenus: [], submenu_state: 'none_reported' }] },
+  };
+  const out = withMenuTree(taxonomy);
+  assert.equal(isTreeMenu(out), true);
+  const { tree, unmapped } = buildMenuTree(out);
+  assert.deepEqual(tree.map(n => n.label), ['Private', 'Spam']);
+  assert.deepEqual(tree[0].children.map(n => n.label), ['A', 'Ref']);
+  assert.equal(tree[0].children[1].reference, true);
+  assert.deepEqual(tree[0].rules.map(r => r.id), ['r2']);          // r1 sits under submenu A, not repeated on the option
+  assert.equal(tree[0].ruleCount, 2); assert.equal(tree[1].noSubmenu, true); assert.ok(tree[1].note);
+  assert.deepEqual(unmapped, []);
+  assert.equal(withMenuTree(out), out);                              // trees pass through unchanged
+  assert.equal(withMenuTree(null), null);
+  assert.ok(verificationNames.user_screenshot_verified);
+});

@@ -10,7 +10,7 @@ import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { ChevronRight, CornerDownRight, ListTree, SendHorizontal } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { buildMenuTree, filterMenuTree, filterTaxonomy, menuDepth, policyLink } from '../lib/domain.mjs';
+import { buildMenuTree, filterMenuTree, filterTaxonomy, menuDepth, policyLink, verificationNames, withMenuTree } from '../lib/domain.mjs';
 import { AutoGrid, DisclosureCard, Empty, LANGUAGE_OPTIONS, Mono, Notice, PLATFORM_OPTIONS, Panel, ReloadButton, platformName } from './ui.jsx';
 
 const evidenceNames = { text: 'Cukup dari teks', media: 'Perlu melihat media', external: 'Perlu verifikasi eksternal', context: 'Perlu konteks tambahan' };
@@ -38,7 +38,8 @@ function MenuNode({ node, signal, forceOpen }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { if (signal.mode) setOpen(signal.mode === 'open'); }, [signal.n]);
   const isOpen = forceOpen || open;
-  const hasBody = node.children.length > 0 || node.rules.length > 0 || node.reporter_choice || node.children_unverified;
+  const hasBody = node.children.length > 0 || node.rules.length > 0 || node.reporter_choice || node.children_unverified || node.note;
+  const nodeSource = policyLink(node.source_url);
   return <li className={'menu-node level-' + Math.min(node.level, 6)}>
     <button type="button" className="menu-node-head" aria-expanded={isOpen} disabled={!hasBody} onClick={() => setOpen(!open)}>
       <ChevronRight size={16} className={'menu-chevron' + (isOpen ? ' is-open' : '')} aria-hidden />
@@ -47,12 +48,16 @@ function MenuNode({ node, signal, forceOpen }) {
         <Badge variant="neutral" label={'Tingkat ' + node.level} />
         {node.children.length > 0 && <Badge variant="info" label={plural(node.children.length, 'sub-menu')} />}
         {node.ruleCount > 0 && <Badge variant="accent" label={plural(node.ruleCount, 'aturan')} />}
+        {node.verification && <Badge variant={node.verification === 'user_screenshot_verified' || node.verification === 'user_sheet_verified' || node.verification === 'official_help_documented' ? 'success' : 'warning'} label={verificationNames[node.verification] || node.verification} />}
+        {node.reference && <Badge variant="info" label="Rute referensi" />}
+        {node.noSubmenu && <Badge variant="neutral" label="Tanpa submenu" />}
         {node.submit && <Badge variant="success" label="Kirim laporan" />}
         {node.reporter_choice && <Badge variant="warning" label="Dipilih pelapor" />}
         {node.children_unverified && <Badge variant="warning" label="Sub-menu belum diketahui" />}
       </span>
     </button>
     {isOpen && hasBody && <div className="menu-node-body">
+      {node.note && <Text as="p" type="supporting">{node.note}{nodeSource && <> <Link href={nodeSource} isExternalLink>Sumber</Link></>}</Text>}
       {node.reporter_choice && <Notice kind="info">Pilihan di bawah ditentukan oleh pelapor (siapa yang dilaporkan), bukan oleh isi teks.</Notice>}
       {node.children_unverified && <Notice kind="warning">Sub-menu pada pilihan ini belum ada di sumber (screenshot). Lanjutkan di alur laporan platform.</Notice>}
       {node.rules.length > 0 && <VStack gap={2}>
@@ -73,7 +78,8 @@ function Stat({ value, label }) {
 }
 
 /** Katalog platform dengan menu pelaporan bertingkat (Facebook): pohon menu + daftar kategori kebijakan. */
-export function MenuTreeTaxonomy({ taxonomy, reload }) {
+export function MenuTreeTaxonomy({ taxonomy: source, reload }) {
+  const taxonomy = useMemo(() => withMenuTree(source), [source]);
   const [query, setQuery] = useState(''), [view, setView] = useState('tree'), [signal, setSignal] = useState({ mode: '', n: 0 });
   const platform = taxonomy.platform, name = platformName(platform);
   const { tree, unmapped } = useMemo(() => buildMenuTree(taxonomy), [taxonomy]);
@@ -104,7 +110,7 @@ export function MenuTreeTaxonomy({ taxonomy, reload }) {
         </div>
       </VStack>
     </div>
-    {taxonomy.report_menu?.complete === false && <Notice kind="warning">Menu pelaporan {name} baru sebagian (sumber: sheet yang diberikan, {taxonomy.report_menu.checked_at}). Aturan yang belum punya jalur tetap bisa terdeteksi, tetapi tanpa jalur menu.</Notice>}
+    {taxonomy.report_menu?.complete === false && <Notice kind="warning">Menu pelaporan {name} baru sebagian (sumber: {platform === 'x' ? 'screenshot' : 'sheet'} yang diberikan, {taxonomy.report_menu.checked_at}). Aturan yang belum punya jalur tetap bisa terdeteksi, tetapi tanpa jalur menu.</Notice>}
     <HStack gap={3} wrap="wrap" vAlign="end">
       <div className="grow"><TextInput label="Cari menu, sub-menu, atau aturan" type="search" startIcon="search" hasClear placeholder="Contoh: Drugs, bullying, atau ID aturan" value={query} onChange={setQuery} /></div>
       <SegmentedControl label="Tampilan" size="sm" value={view} onChange={setView}>
@@ -126,6 +132,7 @@ export function MenuTreeTaxonomy({ taxonomy, reload }) {
       {filteredCategories.map(category => {
         const source = policyLink(category.source_url);
         return <DisclosureCard key={category.id + (searching ? ':s' : '')} defaultIsOpen={searching} title={category.label} meta={`${category.subcategories.length} aturan · ${category.policy_title || ''}`}>
+          {category.source_topics?.length > 0 && <Text as="p"><Text weight="semibold">Topik dalam sumber {name}:</Text> {category.source_topics.map(t => t.label).join(' · ')}</Text>}
           {category.exceptions && <Text as="p"><Text weight="semibold">Konteks & pengecualian:</Text> {category.exceptions}</Text>}
           {source && <HStack><Link href={source} isExternalLink>Baca sumber kebijakan</Link></HStack>}
           <AutoGrid minWidth={280} gap={2}>{category.subcategories.map(rule => <RuleCard key={rule.id} rule={{ ...rule, policy_category: category.label, policy_source_url: rule.source_url || category.source_url }} />)}</AutoGrid>

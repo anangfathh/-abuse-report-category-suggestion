@@ -84,51 +84,11 @@ export function Login({ onLogin }) {
 }
 
 /* ───────────────────────────── Taxonomy ───────────────────────────── */
-function XTaxonomy({ taxonomy, reload }) {
-  const [query, setQuery] = useState('');
-  const { verified, documented, unmapped } = reportMenuGroups(taxonomy);
-  const searching = Boolean(query.trim());
-  const renderGroups = groups => filterTaxonomy(groups, query).map(category => <DisclosureCard
-    key={category.id + (searching ? ':search' : '')} defaultIsOpen={searching}
-    title={category.label} meta={`${category.subcategories.length} rincian kebijakan terkait`}>
-    <Text type="supporting">{category.verification === 'user_screenshot_verified' ? 'Nama persis dari screenshot menu Report X (English).' : 'Label tercantum di dokumentasi client independen; belum diverifikasi di screenshot/alur live.'}</Text>
-    {category.submenus?.length ? <VStack gap={3}>
-      <Heading level={4}>Submenu sesuai screenshot X</Heading>
-      {category.submenus.map(submenu => <Card key={submenu.id} padding={4}><VStack gap={2}>
-        <Text as="p" weight="semibold">{submenu.label}</Text>
-        <Text type="supporting">{submenu.note}</Text>
-        {policyLink(submenu.source_url) && <Link href={policyLink(submenu.source_url)} isExternalLink>Label dalam dokumentasi resmi X</Link>}
-      </VStack></Card>)}
-      <Text type="supporting">{category.submenu_note || 'Nama sesuai screenshot yang diberikan; belum mencakup pertanyaan setelah pilihan ini.'}</Text>
-    </VStack> : <Text type="supporting">{category.submenu_state === 'none_reported' ? 'Tidak ada submenu kategori tambahan menurut pengujian pengguna pada alur ini. Langkah berikutnya dapat berbeda menurut akun atau wilayah.' : 'Nama submenu untuk cabang ini belum terverifikasi.'}</Text>}
-    {category.reference_routes?.length > 0 && <Text type="supporting">Rute referensi khusus wilayah (bukan pilihan pada screenshot ini): {category.reference_routes.map(route => route.label).join('; ')}.</Text>}
-    <Text as="p">Rincian berikut adalah pemetaan kebijakan, bukan nama submenu Report X.</Text>
-    <AutoGrid minWidth={260} gap={3}>{category.subcategories.map(rule => <Card key={rule.id} variant="muted" padding={4}><VStack gap={2}>
-      <Heading level={4}>{rule.label}</Heading><Text as="p" color="secondary">{rule.detail}</Text>
-      <Text type="supporting">{rule.policy_category} · <Mono>{rule.id}</Mono></Text>
-      {policyLink(rule.policy_source_url) && <Link href={policyLink(rule.policy_source_url)} isExternalLink>Sumber kebijakan X</Link>}
-    </VStack></Card>)}</AutoGrid>
-  </DisclosureCard>);
-  return <Panel title="Kategori menu Report X"
-    description={taxonomy ? `${verified.length} nama terverifikasi · ${documented.length} label referensi tambahan` : 'Taxonomy belum tersedia'}
-    actions={<ReloadButton onClick={() => reload()} />}>
-    {taxonomy ? <>
-      <Selector label="Platform" value={taxonomy.platform} options={PLATFORM_OPTIONS} onChange={value => reload(taxonomy.language || 'id', value)} />
-      <label>Bahasa rincian kebijakan <select value={taxonomy.language || 'id'} onChange={e => reload(e.target.value)}><option value="id">Bahasa Indonesia</option><option value="en">English</option></select></label>
-      <MetadataList orientation="horizontal"><MetadataListItem label="Versi">{taxonomy.report_menu?.version || taxonomy.version}</MetadataListItem><MetadataListItem label="Ditinjau">{taxonomy.report_menu?.checked_at || taxonomy.researched_at}</MetadataListItem></MetadataList>
-      <Notice kind="info">Nama menu dipertahankan persis dalam English sesuai bukti. Pilihan Private Content dan Impersonation sesuai screenshot; enam cabang dilaporkan tanpa submenu tambahan. Cabang lain dan langkah selanjutnya belum seluruhnya terverifikasi. Ini bukan keputusan resmi X.</Notice>
-      <TextInput label="Cari kategori atau rincian kebijakan" type="search" startIcon="search" hasClear placeholder="Contoh: Spam, Harassment, atau ID rule" value={query} onChange={setQuery} />
-      <VStack gap={3}>{renderGroups(verified)}</VStack>
-      {documented.length > 0 && <DisclosureCard title="Label tambahan — belum terverifikasi di screenshot" meta="Referensi client independen, bukan konfirmasi UI live"><VStack gap={3}>{renderGroups(documented)}</VStack></DisclosureCard>}
-      {unmapped.length > 0 && <DisclosureCard title="Pemeriksaan kebijakan lain — belum ada padanan menu terverifikasi" meta="Tidak ditampilkan sebagai nama menu Report X"><VStack gap={3}>{unmapped.filter(r => !query.trim() || [r.label,r.id,r.detail].some(x => String(x).toLowerCase().includes(query.toLowerCase()))).map(rule => <Card key={rule.id} padding={4}><Heading level={4}>{rule.label}</Heading><Text as="p">{rule.detail}</Text><Text type="supporting"><Mono>{rule.id}</Mono> · {rule.policy_category}</Text></Card>)}</VStack></DisclosureCard>}
-      {!verified.length && <Notice kind="warning">Belum ada label menu terverifikasi dari service. Muat ulang setelah pembaruan.</Notice>}
-    </> : <Empty title="Taxonomy belum berhasil dimuat." description="Gunakan tombol muat ulang untuk mencoba lagi." />}
-  </Panel>;
-}
-
-/** X memakai menu Report yang diverifikasi dari screenshot; platform lain memakai katalog kebijakan + jalur menu bertingkat. */
+/** Satu tampilan taksonomi untuk semua platform: pohon menu pelaporan + daftar kategori kebijakan. */
 export function Taxonomy({ taxonomy, reload }) {
-  return !taxonomy || taxonomy.platform === 'x' ? <XTaxonomy taxonomy={taxonomy} reload={reload} /> : <MenuTreeTaxonomy taxonomy={taxonomy} reload={reload} />;
+  return taxonomy
+    ? <MenuTreeTaxonomy taxonomy={taxonomy} reload={reload} />
+    : <Panel title="Taksonomi kebijakan" actions={<ReloadButton onClick={() => reload()} />}><Empty title="Taxonomy belum berhasil dimuat." description="Gunakan tombol muat ulang untuk mencoba lagi." /></Panel>;
 }
 
 /* ───────────────────────────── Daftar ───────────────────────────── */
