@@ -26,11 +26,11 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Braces, Hourglass, LogIn, RefreshCw } from 'lucide-react';
+import { Braces, Brain, Gavel, Hourglass, LogIn, RefreshCw, ScanSearch, ShieldCheck } from 'lucide-react';
 import { MenuTreeTaxonomy } from './menu-tree.jsx';
 import { stateOf, policyLink, knowledgeState, filterTaxonomy, reportMenuGroups, jobStatusNames, jobStatusVariants, formatWait, queueHealth } from '../lib/domain.mjs';
 import { Spinner } from '@astryxdesign/core/Spinner';
-import { AutoGrid, DisclosureCard, Empty, LANGUAGE_OPTIONS, Findings, JsonBlock, JsonDisclosure, ListHead, Mono, Notice, PAGE_SIZE, Panel, PaginationBar, PLATFORM_OPTIONS, ReloadButton, Result, StateBadge, ThemeToggle, date, platformName } from './ui.jsx';
+import { AutoGrid, DisclosureCard, Empty, LANGUAGE_OPTIONS, Findings, JsonBlock, JsonDisclosure, ListHead, Mono, Notice, PAGE_SIZE, Panel, PaginationBar, PLATFORM_OPTIONS, PlatformMark, ReloadButton, Result, StateBadge, ThemeToggle, date, platformName } from './ui.jsx';
 
 const knowledgeVariants = { active: 'success', revoked: 'error', expired: 'warning' };
 const REVIEW_TABS = [['pending', 'Pending'], ['completed', 'Selesai']];
@@ -47,13 +47,20 @@ export function Login({ onLogin }) {
   }
   return <div className="login-page">
     <div className="login-intro">
-      <HStack gap={3} vAlign="center" justify="between"><HStack gap={2} vAlign="center"><span className="brand-mark">AR</span><Heading level={2}>Abuse Reporter</Heading></HStack><ThemeToggle /></HStack>
-      <VStack gap={3} className="login-intro-copy">
-        <Text type="label" color="accent">HUMAN-CENTERED CONTENT REVIEW</Text>
-        <Heading level={1} type="display-2">Teknologi membaca. Manusia memahami.</Heading>
-        <Text type="large" color="secondary">Workspace untuk klasifikasi konten, review yang bertanggung jawab, dan knowledge yang bisa ditelusuri.</Text>
+      <HStack gap={3} vAlign="center" justify="between"><HStack gap={2} vAlign="center"><span className="brand-mark"><ShieldCheck size={16} strokeWidth={2.25} /></span><Heading level={2}>Abuse Reporter</Heading></HStack><ThemeToggle /></HStack>
+      <VStack gap={5} className="login-intro-copy">
+        <VStack gap={3}>
+          <Text type="label" color="accent">TRUST & SAFETY WORKSPACE</Text>
+          <Heading level={1} type="display-2">Teknologi membaca. Manusia memutuskan.</Heading>
+          <Text type="large" color="secondary">Klasifikasi konten terhadap kebijakan platform, review yang bertanggung jawab, dan knowledge yang bisa ditelusuri.</Text>
+        </VStack>
+        <ul className="login-points">
+          <li><ScanSearch size={18} aria-hidden /><span><strong>Klasifikasi berbukti</strong> kutipan teks, kategori, dan jalur menu laporan.</span></li>
+          <li><Gavel size={18} aria-hidden /><span><strong>Human in the loop</strong> kasus ambigu diteruskan ke reviewer.</span></li>
+          <li><Brain size={18} aria-hidden /><span><strong>Knowledge terverifikasi</strong> keputusan manusia dipakai ulang dengan masa berlaku.</span></li>
+        </ul>
       </VStack>
-      <Text type="supporting" className="login-intro-foot">𝕏 Policy mapping · Independent workspace</Text>
+      <HStack gap={2} vAlign="center" className="login-intro-foot"><PlatformMark platform="x" size={24} /><PlatformMark platform="facebook" size={24} /><Text type="supporting">Mendukung X dan Facebook · workspace independen</Text></HStack>
     </div>
     <div className="login-form">
       <form onSubmit={submit}>
@@ -230,6 +237,7 @@ export function ReviewQueue({ rows, total, offset, setOffset, queue, setQueue, r
       {rows.map((r, i) => <div key={r.id}>
         {i > 0 && <Divider />}
         <div className="list-row">
+          <PlatformMark platform={r.input?.platform || 'x'} size={30} />
           <VStack gap={1} className="list-row-main">
             <Text maxLines={3} weight="medium" wordBreak="break-word">{r.input?.content?.slice(0, 170)}</Text>
             <Text type="supporting">{date(r.created)} · {r.status} · <Mono>{r.id.slice(0, 8)}</Mono></Text>

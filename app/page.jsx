@@ -20,8 +20,8 @@ import { Text } from '@astryxdesign/core/Text';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Activity, BookMarked, Brain, History as HistoryIcon, Inbox, LogOut, ScanSearch, Send, Users as UsersIcon } from 'lucide-react';
-import { AutoGrid, LANGUAGE_OPTIONS, Mono, Notice, PageHeader, Panel, PLATFORM_OPTIONS, Result, ThemeToggle, platformName } from './ui.jsx';
+import { Activity, BookMarked, Brain, Gavel, History as HistoryIcon, Inbox, LogOut, ScanSearch, Send, ShieldCheck, Users as UsersIcon } from 'lucide-react';
+import { AutoGrid, LANGUAGE_OPTIONS, Mono, Notice, PageHeader, Panel, PLATFORM_OPTIONS, PlatformMark, PlatformPicker, Result, ThemeToggle, platformName } from './ui.jsx';
 import { ApiHistory, ClassificationQueue, History, KnowledgeList, Login, ReviewQueue, ReviewWorkspace, Taxonomy, Users } from './views.jsx';
 
 const blank = { platform: 'x', content: '', context: '', context_key: '', external_reference_id: '' };
@@ -35,6 +35,8 @@ const headings = {
   knowledge: ['PENGETAHUAN TERVERIFIKASI', 'Knowledge manusia', 'Keputusan reviewer, provenance, dan masa berlaku reuse.'],
   users: ['ADMINISTRASI', 'Pengguna & peran', 'Akses manusia dibatasi organisasi dan role pada server.'],
 };
+
+const headingIcons = { new: ScanSearch, taxonomy: BookMarked, history: HistoryIcon, reviews: Inbox, queue: Activity, workspace: Gavel, knowledge: Brain, users: UsersIcon };
 
 function usePolling(fn, delay, enabled) {
   const callback = useRef(fn); callback.current = fn;
@@ -140,7 +142,7 @@ export default function App() {
   const navItem = (id, label, icon) => <SideNavItem key={id} label={label} icon={icon} isSelected={page === id || (id === 'reviews' && page === 'workspace')} isDisabled={busy} onClick={() => navigate(id)} />;
 
   const sideNav = <SideNav aria-label="Navigasi utama"
-    header={<SideNavHeading heading="Abuse Reporter" subheading="Content intelligence" icon={<span className="brand-mark">AR</span>} />}
+    header={<SideNavHeading heading="Abuse Reporter" subheading="Trust & safety workspace" icon={<span className="brand-mark"><ShieldCheck size={16} strokeWidth={2.25} /></span>} />}
     footer={<HStack gap={2} vAlign="center" padding={2}>
       <Avatar name={user.name} size="sm" tooltip={false} />
       <StackItem size="fill"><VStack gap={0}>
@@ -170,21 +172,21 @@ export default function App() {
         <BreadcrumbItem>Workspace</BreadcrumbItem>
         <BreadcrumbItem isCurrent>{page === 'new' ? 'Category suggestion' : heading[1]}</BreadcrumbItem>
       </Breadcrumbs>
-      <HStack gap={3} vAlign="center"><span className="topbar-badge"><Badge variant="neutral" label="𝕏 Policy mapping" /></span><ThemeToggle /></HStack>
+      <HStack gap={3} vAlign="center"><span className="topbar-badge platform-strip" title="Platform yang didukung"><PlatformMark platform="x" size={22} /><PlatformMark platform="facebook" size={22} /><Text type="supporting">Pemetaan kebijakan multi-platform</Text></span><ThemeToggle /></HStack>
     </div></div>
     <Layout contentWidth={1240} height="auto">
       <LayoutContent><VStack gap={6}>
-        <PageHeader eyebrow={heading[0]} title={heading[1]} description={heading[2]} />
+        <PageHeader eyebrow={heading[0]} title={heading[1]} description={heading[2]} icon={headingIcons[page]} />
         <Notice kind="error">{error}</Notice>
         <Notice kind="info">{notice}</Notice>
         {remaining > 0 && <Notice kind="warning">Batas permintaan tercapai. Coba lagi dalam {remaining} detik.</Notice>}
 
         {page === 'new' && <>
           <AutoGrid minWidth={440}>
-            <Panel title="Konten yang ingin diperiksa" actions={<Badge variant="info" label={platformName(form.platform)} />}>
+            <Panel title="Konten yang ingin diperiksa" description={`Dinilai terhadap kebijakan ${platformName(form.platform)}`} actions={<PlatformMark platform={form.platform} size={30} />}>
               <form onSubmit={submit}>
                 <VStack gap={5}>
-                  <Selector label="Platform" value={form.platform} options={PLATFORM_OPTIONS} isDisabled={busy || locked} onChange={value => { setForm({ ...form, platform: value }); reloadTaxonomy(taxonomy?.language || 'id', value); }} />
+                  <PlatformPicker value={form.platform} isDisabled={busy || locked} onChange={value => { setForm({ ...form, platform: value }); reloadTaxonomy(taxonomy?.language || 'id', value); }} />
                   <Selector label="Bahasa hasil" value={form.language || 'id'} options={LANGUAGE_OPTIONS} isDisabled={busy || locked} onChange={value => setForm({ ...form, language: value === 'id' ? undefined : value })} />
                   <TextArea label="Teks konten" isRequired rows={7} maxLength={8000} htmlMaxLength={8000} value={form.content} isDisabled={busy || locked}
                     placeholder="Tempel teks postingan atau balasan yang ingin ditinjau…" onChange={value => setForm({ ...form, content: value })} />
@@ -249,7 +251,7 @@ export default function App() {
 
         <Divider />
         <HStack gap={3} wrap="wrap" justify="between">
-          <Text type="supporting"><Text weight="semibold" color="accent">Abuse Reporter</Text> · Human-centered content review</Text>
+          <Text type="supporting"><Text weight="semibold" color="accent">Abuse Reporter</Text> · Teknologi membaca, manusia memutuskan</Text>
           <Text type="supporting">{taxonomy?.version || 'Taxonomy belum terhubung'} · Waktu lokal browser</Text>
         </HStack>
       </VStack></LayoutContent>

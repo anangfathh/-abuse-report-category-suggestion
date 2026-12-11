@@ -17,12 +17,17 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Braces, ChevronRight, Monitor, Moon, RefreshCw, ScanSearch, Sun } from 'lucide-react';
+import { Braces, Check, ChevronRight, Monitor, Moon, RefreshCw, ScanSearch, Sun } from 'lucide-react';
 import { useThemeMode } from './providers.jsx';
 import { stateOf, policyLink } from '../lib/domain.mjs';
 
 export const PAGE_SIZE = 25;
 export const PLATFORM_OPTIONS = [{ value: 'x', label: 'X' }, { value: 'facebook', label: 'Facebook' }];
+/** Identitas visual tiap platform; hanya dipakai di tempat yang memang menunjuk platform. */
+export const PLATFORM_META = {
+  x: { mark: '𝕏', color: '#0f1419', tagline: 'Menu Report X, nama submenu terverifikasi screenshot' },
+  facebook: { mark: 'f', color: '#1877f2', tagline: 'Community Standards Meta, menu laporan bertingkat' },
+};
 export const platformName = value => PLATFORM_OPTIONS.find(o => o.value === value)?.label || value || 'X';
 export const LANGUAGE_OPTIONS = [{ value: 'id', label: 'Bahasa Indonesia' }, { value: 'en', label: 'English' }];
 export const stateNames = { violation: 'Pelanggaran ditemukan', no_violation: 'Tidak ditemukan pelanggaran', pending_review: 'Menunggu review manusia', processing: 'Sedang diproses', failed: 'Proses gagal', invalid: 'Hasil belum valid' };
@@ -51,12 +56,36 @@ export function ThemeToggle() {
   </SegmentedControl>;
 }
 
-export function PageHeader({ eyebrow, title, description }) {
-  return <VStack gap={1}>
-    <Text type="label" color="accent">{eyebrow}</Text>
-    <Heading level={1}>{title}</Heading>
-    <Text type="body" color="secondary">{description}</Text>
-  </VStack>;
+/** Banner judul halaman: ikon, label kecil, judul, dan deskripsi di atas latar gradien aksen. */
+export function PageHeader({ eyebrow, title, description, icon: PageIcon }) {
+  return <header className="page-hero">
+    {PageIcon && <span className="page-hero-icon" aria-hidden><PageIcon size={26} strokeWidth={1.75} /></span>}
+    <VStack gap={1} className="page-hero-copy">
+      <Text type="label" color="accent">{eyebrow}</Text>
+      <Heading level={1}>{title}</Heading>
+      <Text type="body" color="secondary">{description}</Text>
+    </VStack>
+  </header>;
+}
+
+export function PlatformMark({ platform, size = 32 }) {
+  const meta = PLATFORM_META[platform] || PLATFORM_META.x;
+  return <span className="platform-mark" style={{ '--pm': meta.color, width: size, height: size, fontSize: size * 0.5 }} aria-hidden>{meta.mark}</span>;
+}
+
+/** Pemilih platform berupa kartu radio besar; platform terpilih diberi warna miliknya. */
+export function PlatformPicker({ value, onChange, isDisabled, label = 'Platform' }) {
+  return <div role="radiogroup" aria-label={label} className="platform-picker">
+    {PLATFORM_OPTIONS.map(option => {
+      const meta = PLATFORM_META[option.value], selected = option.value === value;
+      return <button key={option.value} type="button" role="radio" aria-checked={selected} disabled={isDisabled} data-selected={selected || undefined}
+        className="platform-option" style={{ '--pm': meta.color }} onClick={() => onChange(option.value)}>
+        <PlatformMark platform={option.value} size={36} />
+        <span className="platform-option-copy"><span className="platform-option-name">{option.label}</span><span className="platform-option-tag">{meta.tagline}</span></span>
+        <span className="platform-option-check" aria-hidden>{selected ? <Check size={16} /> : null}</span>
+      </button>;
+    })}
+  </div>;
 }
 
 /** Grid kolom otomatis yang tidak pernah lebih lebar dari kontainernya (aman di layar HP). */
@@ -154,7 +183,7 @@ export function Findings({ value }) {
     {value.explanation && <Text as="p">{value.explanation}</Text>}
     {(value.findings || []).map((f, i) => {
       const url = policyLink(f.policy?.url);
-      return <Card key={f.rule_id || i} variant="muted" padding={4}>
+      return <Card key={f.rule_id || i} variant="muted" padding={4} className={'finding finding-' + (f.assessment || 'violation')}>
         <VStack gap={2}>
           <Text type="label" color="accent">{f.category || f.category_id}</Text>
           <Heading level={4}>{f.subcategory || f.rule_id}</Heading>

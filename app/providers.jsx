@@ -1,7 +1,15 @@
 'use client';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { Theme } from '@astryxdesign/core/theme';
+import { Theme, defineTheme } from '@astryxdesign/core/theme';
 import { neutralTheme } from '@astryxdesign/theme-neutral/built';
+
+/** Tema aplikasi: dasar Astryx neutral dengan aksen indigo, netral dingin, dan sudut lebih membulat. Tidak terikat platform mana pun. */
+const appTheme = defineTheme({
+  name: 'abuse-reporter',
+  extends: neutralTheme,
+  color: { accent: ['#4f46e5', '#8b93ff'], neutralStyle: 'cool' },
+  radius: { base: 4, multiplier: 1.4 },
+});
 
 export const THEME_MODES = ['system', 'light', 'dark'];
 const ThemeModeContext = createContext({ mode: 'system', setMode() {} });
@@ -20,5 +28,5 @@ export default function Providers({ children, initialMode = 'system' }) {
     try { document.cookie = `theme=${next}; path=/; max-age=31536000; SameSite=Strict${location.protocol === 'https:' ? '; Secure' : ''}`; } catch {}
   }, []);
   const value = useMemo(() => ({ mode, setMode }), [mode, setMode]);
-  return <ThemeModeContext value={value}><Theme theme={neutralTheme} mode={mode}>{children}</Theme></ThemeModeContext>;
+  return <ThemeModeContext value={value}><Theme theme={appTheme} mode={mode}>{children}</Theme></ThemeModeContext>;
 }
