@@ -181,7 +181,7 @@ export default function App() {
 
         {page === 'new' && <>
           <AutoGrid minWidth={440}>
-            <Panel title="Konten yang ingin diperiksa" actions={<Badge variant="neutral" label="𝕏" />}>
+            <Panel title="Konten yang ingin diperiksa" actions={<Badge variant="info" label={platformName(form.platform)} />}>
               <form onSubmit={submit}>
                 <VStack gap={5}>
                   <Selector label="Platform" value={form.platform} options={PLATFORM_OPTIONS} isDisabled={busy || locked} onChange={value => { setForm({ ...form, platform: value }); reloadTaxonomy(taxonomy?.language || 'id', value); }} />
@@ -227,7 +227,7 @@ export default function App() {
           </Panel>}
           <Panel title="Kategori dimuat dari taxonomy service." description={(taxonomy?.platform || form.platform) === 'x' ? 'Nama menu Report X yang terverifikasi dari screenshot; rincian kebijakan ditampilkan terpisah.' : `Snapshot kebijakan, bukan replika lengkap menu Report ${platformName(taxonomy?.platform || form.platform)} atau keputusan resmi platform.`}>
             {taxonomy
-              ? <HStack gap={2} wrap="wrap">{(taxonomy.report_menu?.categories || []).filter(c => c.verification === 'user_screenshot_verified').map(c => <Badge key={c.id} variant="neutral" label={c.label} />)}</HStack>
+              ? <HStack gap={2} wrap="wrap">{(taxonomy.report_menu?.kind === 'tree' ? taxonomy.report_menu.tree : (taxonomy.report_menu?.categories || []).filter(c => c.verification === 'user_screenshot_verified')).map(c => <Badge key={c.id} variant="neutral" label={c.label} />)}</HStack>
               : <HStack><Button variant="secondary" size="sm" label="Muat ulang taxonomy" onClick={() => reloadTaxonomy()} /></HStack>}
           </Panel>
           <AlertDialog isOpen={confirmNew} onOpenChange={setConfirmNew} title="Mulai submission baru?"

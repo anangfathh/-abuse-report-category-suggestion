@@ -17,7 +17,7 @@ import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/Segme
 import { StackItem } from '@astryxdesign/core/Stack';
 import { Text } from '@astryxdesign/core/Text';
 import { VStack } from '@astryxdesign/core/VStack';
-import { Braces, Monitor, Moon, RefreshCw, ScanSearch, Sun } from 'lucide-react';
+import { Braces, ChevronRight, Monitor, Moon, RefreshCw, ScanSearch, Sun } from 'lucide-react';
 import { useThemeMode } from './providers.jsx';
 import { stateOf, policyLink } from '../lib/domain.mjs';
 
@@ -129,18 +129,19 @@ export function JsonDisclosure({ value, label = 'Lihat JSON', title }) {
 }
 
 /** Jalur menu pelaporan bertingkat (Facebook): breadcrumb, pilihan yang harus dibuat pelapor, atau beberapa jalur kandidat. */
-export function ReportPath({ finding }) {
+export function ReportPath({ finding, platform }) {
   const nav = finding?.report_navigation;
   if (!nav || !('path' in nav) || !Array.isArray(finding.report_path)) return null;
   const candidates = nav.candidate_paths || finding.report_candidate_paths || [];
-  const crumbs = path => path.join(' › ');
-  return <VStack gap={1} className="report-path">
-    <Text type="label" color="secondary">Jalur menu laporan</Text>
-    {nav.path.length > 0 && <Text as="p" weight="medium">{crumbs(nav.path)}{nav.complete ? ' › Kirim' : ''}</Text>}
+  const Crumbs = ({ path, done }) => <div className="crumbs">{[...path, ...(done ? ['Kirim laporan'] : [])].map((label, i, all) => <span key={i} className="crumb-wrap">
+    {i > 0 && <span className="crumb-sep" aria-hidden><ChevronRight size={14} /></span>}<span className={'crumb' + (i === all.length - 1 ? ' is-last' : '')}>{label}</span></span>)}</div>;
+  return <VStack gap={2} className="report-path" data-platform={platform}>
+    <Text type="label" color="secondary">Jalur menu laporan{nav.path.length > 0 ? ` · ${nav.path.length} tingkat` : ''}</Text>
+    {nav.path.length > 0 && <Crumbs path={nav.path} done={nav.complete} />}
     {nav.next_choices?.length > 0 && <Text as="p" type="supporting">Pilihan berikutnya oleh pelapor: {nav.next_choices.join(' · ')}</Text>}
     {candidates.length > 1 && <VStack gap={0.5}>
       <Text type="supporting">Aturan ini muncul di beberapa jalur; pilih yang sesuai kasus:</Text>
-      {candidates.map((p, i) => <Text key={i} as="p" type="supporting">• {crumbs(p)}</Text>)}
+      {candidates.map((p, i) => <Crumbs key={i} path={p} />)}
     </VStack>}
     {nav.note && <Text as="p" type="supporting">{nav.note}</Text>}
   </VStack>;
@@ -148,6 +149,7 @@ export function ReportPath({ finding }) {
 
 export function Findings({ value }) {
   if (!value) return null;
+  const platform = value.platform;
   return <VStack gap={4}>
     {value.explanation && <Text as="p">{value.explanation}</Text>}
     {(value.findings || []).map((f, i) => {
@@ -156,10 +158,10 @@ export function Findings({ value }) {
         <VStack gap={2}>
           <Text type="label" color="accent">{f.category || f.category_id}</Text>
           <Heading level={4}>{f.subcategory || f.rule_id}</Heading>
-          <Text type="supporting">{f.subcategory_is_report_label ? (f.report_subcategory?.verification === 'user_screenshot_verified' ? "Nama submenu sesuai screenshot X; pertanyaan lanjutan belum lengkap." : "Nama submenu dari dokumentasi resmi X; pertanyaan lanjutan belum lengkap.") : "Rincian kebijakan, bukan nama submenu X."}</Text>
+          {!Array.isArray(f.report_path) && <Text type="supporting">{f.subcategory_is_report_label ? (f.report_subcategory?.verification === 'user_screenshot_verified' ? "Nama submenu sesuai screenshot X; pertanyaan lanjutan belum lengkap." : "Nama submenu dari dokumentasi resmi X; pertanyaan lanjutan belum lengkap.") : "Rincian kebijakan, bukan nama submenu X."}</Text>}
           {f.subcategory_is_report_label && f.policy_subcategory && <Text type="supporting">Rincian kebijakan: {f.policy_subcategory}</Text>}
           {f.detail && <Text as="p" color="secondary">{f.detail}</Text>}
-          <ReportPath finding={f} />
+          <ReportPath finding={f} platform={platform} />
           {(f.evidence || []).map((q, j) => <Blockquote key={j}><span className="prewrap">{q}</span></Blockquote>)}
           {f.rationale && <Text as="p" type="supporting">{f.rationale}</Text>}
           {url && <Link href={url} isExternalLink>Baca kebijakan</Link>}

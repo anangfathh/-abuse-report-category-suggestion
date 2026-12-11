@@ -92,3 +92,30 @@ test('documented submenus are preserved separately, never fabricated for another
   assert.equal(groups.verified[0].submenus[0].auto_select,false);
   assert.equal(groups.verified[1].submenus,undefined);
 });
+
+import { isTreeMenu, buildMenuTree, menuDepth, filterMenuTree } from '../lib/domain.mjs';
+const treeTaxonomy = {
+  categories: [{ id: 'c', label: 'Kategori', source_url: 'https://example.test/c', subcategories: ['r1', 'r2', 'r3', 'r4'].map(id => ({ id, label: 'Aturan ' + id, detail: 'Detail ' + id })) }],
+  report_menu: { kind: 'tree', tree: [
+    { id: 'a', label: 'A', rule_ids: ['r1'], children: [{ id: 'a1', label: 'A1', children: [{ id: 'a2', label: 'A2', children: [{ id: 'a3', label: 'A3', children: [{ id: 'a4', label: 'A4', children: [{ id: 'a5', label: 'A5', submit: true, rule_ids: ['r2'] }] }] }] }] }] },
+    { id: 'b', label: 'B', submit: true, rule_ids: ['r3'] }] },
+};
+test('menu tree is built to any depth with levels and subtree counts, and lists unmapped rules', () => {
+  assert.equal(isTreeMenu(treeTaxonomy), true);
+  assert.equal(isTreeMenu({ report_menu: { categories: [] } }), false);
+  const { tree, unmapped } = buildMenuTree(treeTaxonomy);
+  assert.equal(menuDepth(tree), 6);
+  assert.equal(tree[0].ruleCount, 2); assert.equal(tree[0].nodeCount, 5); assert.equal(tree[1].ruleCount, 1);
+  assert.deepEqual(unmapped.map(r => r.id), ['r4']);
+  assert.equal(tree[0].children[0].children[0].children[0].children[0].children[0].rules[0].id, 'r2');
+});
+test('menu tree search keeps the path to a deep match and a whole matching subtree', () => {
+  const { tree } = buildMenuTree(treeTaxonomy);
+  const deep = filterMenuTree(tree, 'r2');
+  assert.deepEqual(deep.map(n => n.id), ['a']); assert.equal(deep[0].rules.length, 0);
+  assert.equal(deep[0].children[0].children[0].children[0].children[0].children[0].rules[0].id, 'r2');
+  assert.deepEqual(filterMenuTree(tree, 'a3').map(n => n.id), ['a']);
+  assert.equal(filterMenuTree(tree, 'a').length, 2);
+  assert.deepEqual(filterMenuTree(tree, 'tidak ada'), []);
+  assert.equal(filterMenuTree(tree, '  '), tree);
+});

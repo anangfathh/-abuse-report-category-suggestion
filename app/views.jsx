@@ -27,6 +27,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { VStack } from '@astryxdesign/core/VStack';
 import { Braces, Hourglass, LogIn, RefreshCw } from 'lucide-react';
+import { MenuTreeTaxonomy } from './menu-tree.jsx';
 import { stateOf, policyLink, knowledgeState, filterTaxonomy, reportMenuGroups, jobStatusNames, jobStatusVariants, formatWait, queueHealth } from '../lib/domain.mjs';
 import { Spinner } from '@astryxdesign/core/Spinner';
 import { AutoGrid, DisclosureCard, Empty, LANGUAGE_OPTIONS, Findings, JsonBlock, JsonDisclosure, ListHead, Mono, Notice, PAGE_SIZE, Panel, PaginationBar, PLATFORM_OPTIONS, ReloadButton, Result, StateBadge, ThemeToggle, date, platformName } from './ui.jsx';
@@ -95,11 +96,11 @@ function XTaxonomy({ taxonomy, reload }) {
     </VStack> : <Text type="supporting">{category.submenu_state === 'none_reported' ? 'Tidak ada submenu kategori tambahan menurut pengujian pengguna pada alur ini. Langkah berikutnya dapat berbeda menurut akun atau wilayah.' : 'Nama submenu untuk cabang ini belum terverifikasi.'}</Text>}
     {category.reference_routes?.length > 0 && <Text type="supporting">Rute referensi khusus wilayah (bukan pilihan pada screenshot ini): {category.reference_routes.map(route => route.label).join('; ')}.</Text>}
     <Text as="p">Rincian berikut adalah pemetaan kebijakan, bukan nama submenu Report X.</Text>
-    <Grid columns={{ minWidth: 260 }} gap={3}>{category.subcategories.map(rule => <Card key={rule.id} variant="muted" padding={4}><VStack gap={2}>
+    <AutoGrid minWidth={260} gap={3}>{category.subcategories.map(rule => <Card key={rule.id} variant="muted" padding={4}><VStack gap={2}>
       <Heading level={4}>{rule.label}</Heading><Text as="p" color="secondary">{rule.detail}</Text>
       <Text type="supporting">{rule.policy_category} · <Mono>{rule.id}</Mono></Text>
       {policyLink(rule.policy_source_url) && <Link href={policyLink(rule.policy_source_url)} isExternalLink>Sumber kebijakan X</Link>}
-    </VStack></Card>)}</Grid>
+    </VStack></Card>)}</AutoGrid>
   </DisclosureCard>);
   return <Panel title="Kategori menu Report X"
     description={taxonomy ? `${verified.length} nama terverifikasi · ${documented.length} label referensi tambahan` : 'Taxonomy belum tersedia'}
@@ -118,53 +119,9 @@ function XTaxonomy({ taxonomy, reload }) {
   </Panel>;
 }
 
-function PolicyTaxonomy({ taxonomy, reload }) {
-  const [query, setQuery] = useState('');
-  const categories = taxonomy?.categories || [];
-  const filtered = filterTaxonomy(categories, query);
-  const searching = Boolean(query.trim());
-  return <Panel title="Referensi kategori"
-    description={taxonomy ? `${categories.length} kategori · ${categories.reduce((sum, c) => sum + c.subcategories.length, 0)} subkategori` : 'Taxonomy belum tersedia'}
-    actions={<ReloadButton onClick={() => reload()} />}>
-    {taxonomy ? <>
-      <Selector label="Platform" value={taxonomy.platform} options={PLATFORM_OPTIONS} onChange={value => reload(taxonomy.language || 'id', value)} />
-      <Selector label="Bahasa taxonomy" value={taxonomy.language || 'id'} options={LANGUAGE_OPTIONS} onChange={value => reload(value, taxonomy.platform)} />
-      <MetadataList orientation="horizontal">
-        <MetadataListItem label="Versi">{taxonomy.version}</MetadataListItem>
-        <MetadataListItem label="Ditinjau">{taxonomy.researched_at || '—'}</MetadataListItem>
-      </MetadataList>
-      <Notice kind="info">Peta kebijakan untuk membantu peninjauan, bukan keputusan resmi atau salinan lengkap menu pelaporan {platformName(taxonomy.platform)}.</Notice>
-      {taxonomy.report_menu?.complete === false && <Notice kind="warning">Menu pelaporan {platformName(taxonomy.platform)} baru sebagian: {(taxonomy.report_menu.unmapped_rule_ids || []).length} aturan belum punya jalur menu.</Notice>}
-      <TextInput label="Cari kategori atau subkategori" type="search" startIcon="search" hasClear placeholder="Contoh: ancaman, identitas, atau ID rule" value={query} onChange={setQuery} />
-      <VStack gap={3}>
-        {filtered.map(category => {
-          const source = policyLink(category.source_url);
-          return <DisclosureCard key={category.id + (searching ? ':search' : '')} defaultIsOpen={searching}
-            title={category.label} meta={`${category.id} · ${category.subcategories.length} subkategori`}>
-            {category.policy_title && <Text type="supporting">{category.policy_title}{category.source_updated ? ` · diperbarui ${category.source_updated}` : ''}</Text>}
-            {category.source_topics?.length > 0 && <Text as="p"><Text weight="semibold">Topik dalam sumber {platformName(taxonomy.platform)}:</Text> {category.source_topics.map(t => t.label).join(' · ')}</Text>}
-            {category.exceptions && <Text as="p"><Text weight="semibold">Konteks & pengecualian:</Text> {category.exceptions}</Text>}
-            {source && <HStack><Link href={source} isExternalLink>Baca sumber kebijakan</Link></HStack>}
-            <AutoGrid minWidth={260} gap={3}>
-              {category.subcategories.map(rule => <Card key={rule.id} variant="muted" padding={4}>
-                <VStack gap={2}>
-                  <Heading level={4}>{rule.label}</Heading>
-                  <Text as="p" color="secondary">{rule.detail}</Text>
-                  <Text type="supporting"><Mono>{rule.id}</Mono> · Bukti: {rule.evidence_requirement || '—'}</Text>
-                </VStack>
-              </Card>)}
-            </AutoGrid>
-          </DisclosureCard>;
-        })}
-      </VStack>
-      {!filtered.length && <Empty title="Tidak ada kategori yang cocok dengan pencarian." />}
-    </> : <Empty title="Taxonomy belum berhasil dimuat." description="Gunakan tombol muat ulang untuk mencoba lagi." />}
-  </Panel>;
-}
-
 /** X memakai menu Report yang diverifikasi dari screenshot; platform lain memakai katalog kebijakan + jalur menu bertingkat. */
 export function Taxonomy({ taxonomy, reload }) {
-  return !taxonomy || taxonomy.platform === 'x' ? <XTaxonomy taxonomy={taxonomy} reload={reload} /> : <PolicyTaxonomy taxonomy={taxonomy} reload={reload} />;
+  return !taxonomy || taxonomy.platform === 'x' ? <XTaxonomy taxonomy={taxonomy} reload={reload} /> : <MenuTreeTaxonomy taxonomy={taxonomy} reload={reload} />;
 }
 
 /* ───────────────────────────── Daftar ───────────────────────────── */
